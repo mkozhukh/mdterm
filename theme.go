@@ -48,42 +48,45 @@ type Theme struct {
 	Italic string
 	
 	// Element colors
-	Header     string // Header prefix (###)
-	HeaderText string // Header text content
-	Code       string // Inline code and code blocks
-	CodeFence  string // Code fence markers (```)
-	Link       string // Link text
-	ListMarker string // List bullets and numbers
+	Header       string // Header prefix (###)
+	HeaderText   string // Header text content
+	Code         string // Inline code and code blocks
+	CodeFence    string // Code fence markers (```)
+	CodeLanguage string // Language identifier in code blocks
+	Link         string // Link text
+	ListMarker   string // List bullets and numbers
 }
 
 // Predefined themes
 var (
 	// DarkTheme is optimized for dark terminal backgrounds
 	DarkTheme = Theme{
-		Name:       "dark",
-		Reset:      ColorReset,
-		Bold:       StyleBold,
-		Italic:     StyleItalic,
-		Header:     ColorBrightBlue,
-		HeaderText: StyleBold,
-		Code:       ColorBrightYellow,
-		CodeFence:  ColorBrightCyan,
-		Link:       ColorBrightBlue,
-		ListMarker: StyleBold,
+		Name:         "dark",
+		Reset:        ColorReset,
+		Bold:         StyleBold,
+		Italic:       StyleItalic,
+		Header:       ColorBrightBlue,
+		HeaderText:   StyleBold,
+		Code:         ColorBrightYellow,
+		CodeFence:    ColorBrightCyan,
+		CodeLanguage: ColorBrightMagenta,
+		Link:         ColorBrightBlue,
+		ListMarker:   StyleBold,
 	}
 	
 	// LightTheme is optimized for light terminal backgrounds
 	LightTheme = Theme{
-		Name:       "light",
-		Reset:      ColorReset,
-		Bold:       StyleBold,
-		Italic:     StyleItalic,
-		Header:     ColorBlue,
-		HeaderText: StyleBold,
-		Code:       ColorYellow,
-		CodeFence:  ColorCyan,
-		Link:       ColorBlue,
-		ListMarker: StyleBold,
+		Name:         "light",
+		Reset:        ColorReset,
+		Bold:         StyleBold,
+		Italic:       StyleItalic,
+		Header:       ColorBlue,
+		HeaderText:   StyleBold,
+		Code:         ColorYellow,
+		CodeFence:    ColorCyan,
+		CodeLanguage: ColorMagenta,
+		Link:         ColorBlue,
+		ListMarker:   StyleBold,
 	}
 	
 	// DefaultTheme is determined automatically based on terminal background

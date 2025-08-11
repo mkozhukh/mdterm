@@ -9,34 +9,77 @@ import (
 
 func (p *Parser) renderFence(s string) error {
 	w := p.w
-	// print fence marker in cyan
-	if _, err := io.WriteString(w, p.theme.CodeFence+"```"+p.theme.Reset+"\n"); err != nil {
-		return err
+	
+	// Extract the opening fence with language marker
+	lines := strings.Split(s, "\n")
+	if len(lines) == 0 {
+		return nil
 	}
-	// strip leading/trailing fences if present (handle optional surrounding newline)
-	body := s
-	if strings.HasPrefix(body, "```") {
-		body = body[3:]
-	} else if strings.HasPrefix(body, "\n```") {
-		body = body[4:]
+	
+	// Find the opening fence line
+	openingFence := ""
+	codeStartIdx := 0
+	for i, line := range lines {
+		trimmed := strings.TrimLeft(line, "\n")
+		if strings.HasPrefix(trimmed, "```") {
+			openingFence = trimmed
+			codeStartIdx = i + 1
+			break
+		}
 	}
-	// strip closing fence - check for ``` with optional trailing newline
-	if strings.HasSuffix(body, "```\n") {
-		body = body[:len(body)-4]
-	} else if strings.HasSuffix(body, "```") {
-		body = body[:len(body)-3]
+	
+	// Extract language from the opening fence (e.g., ```typescript -> typescript)
+	language := ""
+	if len(openingFence) > 3 {
+		language = strings.TrimSpace(openingFence[3:])
 	}
-	// trim one leading/trailing newline so we don't print an extra blank line
-	body = strings.TrimPrefix(body, "\n")
-	body = strings.TrimSuffix(body, "\n")
-	// write body as monospaced (use code color)
-	if _, err := io.WriteString(w, p.theme.Code+body+p.theme.Reset+"\n"); err != nil {
-		return err
+	
+	// Find the closing fence
+	codeEndIdx := len(lines)
+	for i := len(lines) - 1; i >= codeStartIdx; i-- {
+		if strings.TrimSpace(lines[i]) == "```" {
+			codeEndIdx = i
+			break
+		}
 	}
-	// closing fence and a blank line after code block
+	
+	// Print opening fence with language marker
+	if language != "" {
+		if _, err := io.WriteString(w, p.theme.CodeFence+"```"+p.theme.Reset+p.theme.CodeLanguage+language+p.theme.Reset+"\n"); err != nil {
+			return err
+		}
+	} else {
+		if _, err := io.WriteString(w, p.theme.CodeFence+"```"+p.theme.Reset+"\n"); err != nil {
+			return err
+		}
+	}
+	
+	// Print code body
+	for i := codeStartIdx; i < codeEndIdx; i++ {
+		if i < len(lines) {
+			if _, err := io.WriteString(w, p.theme.Code+lines[i]+p.theme.Reset); err != nil {
+				return err
+			}
+			if i < codeEndIdx-1 {
+				if _, err := io.WriteString(w, "\n"); err != nil {
+					return err
+				}
+			}
+		}
+	}
+	
+	// Ensure we end with a newline before closing fence
+	if codeEndIdx > codeStartIdx {
+		if _, err := io.WriteString(w, "\n"); err != nil {
+			return err
+		}
+	}
+	
+	// Print closing fence
 	if _, err := io.WriteString(w, p.theme.CodeFence+"```"+p.theme.Reset+"\n\n"); err != nil {
 		return err
 	}
+	
 	return nil
 }
 

@@ -104,22 +104,141 @@ func TestIncrementalStreamChecks(t *testing.T) {
 		}
 	}
 
-	// now push list items piecewise and check incremental rendering per item
+	// now push list items piecewise - list should not render until complete
 	buf.Reset()
 	if _, err := p.Write([]byte("- item1\n- it")); err != nil {
 		t.Fatal(err)
 	}
-	// no complete list rendered until blank line or items complete; but items are lines, so should have rendered both lines available
+	// The paragraph "And a list:" should be flushed when list is detected
+	// but the list itself should wait for completion
 	out := buf.String()
-	if !strings.Contains(out, "item1") {
-		t.Fatalf("expected item1 rendered: %q", out)
+	if !strings.Contains(out, "And a list:") {
+		t.Fatalf("expected paragraph to be flushed: %q", out)
 	}
-	// finish second item
+	if strings.Contains(out, "item1") {
+		t.Fatalf("list should not be rendered yet: %q", out)
+	}
+	// finish second item with blank line to signal list end
 	if _, err := p.Write([]byte("em2\n\n")); err != nil {
 		t.Fatal(err)
 	}
+	// now the complete list should be rendered
 	out = buf.String()
-	if !strings.Contains(out, "item2") {
-		t.Fatalf("expected item2 rendered: %q", out)
+	if !strings.Contains(out, "item1") || !strings.Contains(out, "item2") {
+		t.Fatalf("expected both items rendered: %q", out)
+	}
+}
+
+// Test slow data arrival scenarios
+func TestSlowDataNoExtraNewlines(t *testing.T) {
+	tests := []struct {
+		name   string
+		chunks []string
+		maxDoubleNewlines int
+	}{
+		{
+			name: "header_slow",
+			chunks: []string{
+				"# Hel",
+				"lo Wo",
+				"rld\n",
+				"\n",
+			},
+			maxDoubleNewlines: 1,
+		},
+		{
+			name: "list_slow",
+			chunks: []string{
+				"- Fi",
+				"rst it",
+				"em\n",
+				"- Sec",
+				"ond i",
+				"tem\n",
+				"\n",
+			},
+			maxDoubleNewlines: 1,
+		},
+		{
+			name: "mixed_content_slow",
+			chunks: []string{
+				"# Hea",
+				"der\n",
+				"\n",
+				"Some ",
+				"text\n",
+				"\n",
+				"- Li",
+				"st it",
+				"em 1\n",
+				"- List",
+				" item 2",
+				"\n\n",
+			},
+			maxDoubleNewlines: 3, // header, paragraph, list ending
+		},
+	}
+	
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			p := New(&buf)
+			
+			// Write chunks slowly
+			for _, chunk := range tt.chunks {
+				if _, err := p.Write([]byte(chunk)); err != nil {
+					t.Fatal(err)
+				}
+			}
+			
+			output := buf.String()
+			// Check for excessive newlines
+			doubleNewlines := strings.Count(output, "\n\n")
+			if doubleNewlines > tt.maxDoubleNewlines {
+				t.Errorf("Too many double newlines: got %d, want <= %d\nOutput:\n%q", 
+					doubleNewlines, tt.maxDoubleNewlines, output)
+			}
+			
+			// Check for triple newlines (should never happen)
+			if strings.Contains(output, "\n\n\n") {
+				t.Errorf("Found triple newlines in output:\n%q", output)
+			}
+		})
+	}
+}
+
+func TestCharByCharVsBulk(t *testing.T) {
+	content := "# Header\n\nSome text with **bold** and *italic*.\n\n- List item 1\n- List item 2\n\n"
+	
+	// Bulk write
+	var bulkBuf bytes.Buffer
+	bulkP := New(&bulkBuf)
+	if err := bulkP.Render(content); err != nil {
+		t.Fatal(err)
+	}
+	bulkOutput := bulkBuf.String()
+	
+	// Character by character write
+	var charBuf bytes.Buffer
+	charP := New(&charBuf)
+	for i := 0; i < len(content); i++ {
+		if _, err := charP.Write([]byte{content[i]}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	charOutput := charBuf.String()
+	
+	// Count newlines in each output
+	bulkNewlines := strings.Count(bulkOutput, "\n")
+	charNewlines := strings.Count(charOutput, "\n")
+	
+	// Allow small difference but not excessive
+	diff := charNewlines - bulkNewlines
+	if diff < 0 {
+		diff = -diff
+	}
+	if diff > 2 {
+		t.Errorf("Significant newline difference between bulk and char-by-char:\nBulk (%d newlines):\n%q\nChar (%d newlines):\n%q", 
+			bulkNewlines, bulkOutput, charNewlines, charOutput)
 	}
 }
