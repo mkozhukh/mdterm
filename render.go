@@ -7,28 +7,10 @@ import (
 	"strings"
 )
 
-// Colors holds ANSI sequences for different markdown elements. Users can override
-// mdterm.Colors to customize exact colors/styles used during rendering.
-var Colors = struct {
-	Reset  string
-	Bold   string
-	Italic string
-	Blue   string
-	Cyan   string
-	Yellow string
-}{
-	Reset:  "\x1b[0m",
-	Bold:   "\x1b[1m",
-	Italic: "\x1b[3m",
-	Blue:   "\x1b[34m",
-	Cyan:   "\x1b[36m",
-	Yellow: "\x1b[33m",
-}
-
 func (p *Parser) renderFence(s string) error {
 	w := p.w
 	// print fence marker in cyan
-	if _, err := io.WriteString(w, Colors.Cyan+"```"+Colors.Reset+"\n"); err != nil {
+	if _, err := io.WriteString(w, p.theme.CodeFence+"```"+p.theme.Reset+"\n"); err != nil {
 		return err
 	}
 	// strip leading/trailing fences if present (handle optional surrounding newline)
@@ -47,12 +29,12 @@ func (p *Parser) renderFence(s string) error {
 	// trim one leading/trailing newline so we don't print an extra blank line
 	body = strings.TrimPrefix(body, "\n")
 	body = strings.TrimSuffix(body, "\n")
-	// write body as monospaced (use yellow)
-	if _, err := io.WriteString(w, Colors.Yellow+body+Colors.Reset+"\n"); err != nil {
+	// write body as monospaced (use code color)
+	if _, err := io.WriteString(w, p.theme.Code+body+p.theme.Reset+"\n"); err != nil {
 		return err
 	}
 	// closing fence and a blank line after code block
-	if _, err := io.WriteString(w, Colors.Cyan+"```"+Colors.Reset+"\n\n"); err != nil {
+	if _, err := io.WriteString(w, p.theme.CodeFence+"```"+p.theme.Reset+"\n\n"); err != nil {
 		return err
 	}
 	return nil
@@ -73,10 +55,10 @@ func (p *Parser) renderHeader(s string) error {
 	}
 	text := strings.TrimSpace(s[lvl:])
 	prefix := strings.Repeat("#", lvl)
-	if _, err := io.WriteString(w, Colors.Blue+prefix+Colors.Reset+" "); err != nil {
+	if _, err := io.WriteString(w, p.theme.Header+prefix+p.theme.Reset+" "); err != nil {
 		return err
 	}
-	if _, err := io.WriteString(w, Colors.Bold+text+Colors.Reset+"\n\n"); err != nil {
+	if _, err := io.WriteString(w, p.theme.HeaderText+text+p.theme.Reset+"\n\n"); err != nil {
 		return err
 	}
 	return nil
@@ -93,10 +75,10 @@ func (p *Parser) renderUnderlinedHeader(s string) error {
 			lvl = 2
 		}
 		prefix := strings.Repeat("#", lvl)
-		if _, err := io.WriteString(w, Colors.Blue+prefix+Colors.Reset+" "); err != nil {
+		if _, err := io.WriteString(w, p.theme.Header+prefix+p.theme.Reset+" "); err != nil {
 			return err
 		}
-		if _, err := io.WriteString(w, Colors.Bold+text+Colors.Reset+"\n\n"); err != nil {
+		if _, err := io.WriteString(w, p.theme.HeaderText+text+p.theme.Reset+"\n\n"); err != nil {
 			return err
 		}
 	}
@@ -106,7 +88,7 @@ func (p *Parser) renderUnderlinedHeader(s string) error {
 func (p *Parser) renderParagraph(s string) error {
 	w := p.w
 	s = strings.Trim(s, "\n")
-	s = renderInlines(s)
+	s = p.renderInlines(s)
 	if _, err := io.WriteString(w, s+"\n\n"); err != nil {
 		return err
 	}
@@ -143,11 +125,11 @@ func (p *Parser) renderList(s string) error {
 				trim = strings.TrimLeft(trim[i+1:], " \t")
 			}
 		}
-		trim = renderInlines(trim)
+		trim = p.renderInlines(trim)
 		// indent by two spaces per level
 		level := indent / 2
 		pad := strings.Repeat("  ", level)
-		if _, err := io.WriteString(w, pad+Colors.Bold+marker+Colors.Reset+" "+trim+"\n"); err != nil {
+		if _, err := io.WriteString(w, pad+p.theme.ListMarker+marker+p.theme.Reset+" "+trim+"\n"); err != nil {
 			return err
 		}
 	}
@@ -158,7 +140,7 @@ func (p *Parser) renderList(s string) error {
 }
 
 // renderInlines performs simple inline formatting: **bold**, *italic*, `code`, [text](url)
-func renderInlines(s string) string {
+func (p *Parser) renderInlines(s string) string {
 	var out bytes.Buffer
 	b := []byte(s)
 	for i := 0; i < len(b); i++ {
@@ -169,9 +151,9 @@ func renderInlines(s string) string {
 				j++
 			}
 			if j < len(b) {
-				out.WriteString(Colors.Yellow)
+				out.WriteString(p.theme.Code)
 				out.Write(b[i+1 : j])
-				out.WriteString(Colors.Reset)
+				out.WriteString(p.theme.Reset)
 				i = j
 				continue
 			}
@@ -189,9 +171,9 @@ func renderInlines(s string) string {
 					j++
 				}
 				if j+1 < len(b) && b[j] == '*' && b[j+1] == '*' {
-					out.WriteString(Colors.Bold)
+					out.WriteString(p.theme.Bold)
 					out.Write(b[i+2 : j])
-					out.WriteString(Colors.Reset)
+					out.WriteString(p.theme.Reset)
 					i = j + 1
 					continue
 				}
@@ -202,9 +184,9 @@ func renderInlines(s string) string {
 				j++
 			}
 			if j < len(b) {
-				out.WriteString(Colors.Italic)
+				out.WriteString(p.theme.Italic)
 				out.Write(b[i+1 : j])
-				out.WriteString(Colors.Reset)
+				out.WriteString(p.theme.Reset)
 				i = j
 				continue
 			}
@@ -224,9 +206,9 @@ func renderInlines(s string) string {
 				if k < len(b) {
 					text := string(b[i+1 : j])
 					url := string(b[j+2 : k])
-					out.WriteString(Colors.Blue)
+					out.WriteString(p.theme.Link)
 					out.WriteString(text)
-					out.WriteString(Colors.Reset)
+					out.WriteString(p.theme.Reset)
 					out.WriteString(" (" + url + ")")
 					i = k
 					continue

@@ -66,27 +66,44 @@ Unlike traditional markdown parsers that require the complete document, mdterm:
 
 ## Customization
 
-### Colors
+By deafult the library detects the background color in a terminal and automatically selects either a dark or light theme.
 
-Customize the color scheme by modifying the `Colors` variable:
+#### Using Predefined Themes
 
 ```go
-mdterm.Colors = struct {
-    Reset  string
-    Bold   string
-    Italic string
-    Blue   string
-    Cyan   string
-    Yellow string
-}{
-    Reset:  "\x1b[0m",
-    Bold:   "\x1b[1;92m",  // Bright green bold
-    Italic: "\x1b[3;96m",  // Bright cyan italic
-    Blue:   "\x1b[94m",    // Bright blue
-    Cyan:   "\x1b[96m",    // Bright cyan
-    Yellow: "\x1b[93m",    // Bright yellow
-}
+// Use dark theme
+parser := mdterm.NewWithTheme(os.Stdout, mdterm.DarkTheme)
+
+// Use light theme
+parser := mdterm.NewWithTheme(os.Stdout, mdterm.LightTheme)
 ```
+
+#### Creating Custom Themes
+
+```go
+customTheme := mdterm.Theme{
+    Name:       "custom",
+    Reset:      mdterm.ColorReset,
+    Bold:       mdterm.StyleBold + mdterm.ColorBrightGreen,
+    Italic:     mdterm.StyleItalic + mdterm.ColorBrightMagenta,
+    Header:     mdterm.ColorBrightRed,
+    HeaderText: mdterm.StyleBold + mdterm.ColorBrightRed,
+    Code:       mdterm.ColorBrightCyan,
+    CodeFence:  mdterm.ColorMagenta,
+    Link:       mdterm.ColorBrightYellow,
+    ListMarker: mdterm.StyleBold + mdterm.ColorBrightBlue,
+}
+
+parser := mdterm.NewWithTheme(os.Stdout, customTheme)
+```
+
+#### Available Color Constants
+
+mdterm provides named constants for all ANSI colors:
+
+- Basic colors: `ColorBlack`, `ColorRed`, `ColorGreen`, `ColorYellow`, `ColorBlue`, `ColorMagenta`, `ColorCyan`, `ColorWhite`
+- Bright colors: `ColorBrightBlack`, `ColorBrightRed`, `ColorBrightGreen`, `ColorBrightYellow`, `ColorBrightBlue`, `ColorBrightMagenta`, `ColorBrightCyan`, `ColorBrightWhite`
+- Styles: `StyleBold`, `StyleItalic`, `ColorReset`
 
 ## CLI Tool
 

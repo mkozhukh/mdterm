@@ -9,13 +9,26 @@ import (
 // It buffers until a block boundary is reached and then renders that block
 // to the underlying writer. It also exposes Render for non-streaming input.
 type Parser struct {
-	w   io.Writer
-	buf bytes.Buffer
+	w     io.Writer
+	buf   bytes.Buffer
+	theme Theme
 }
 
-// New returns a Parser that writes formatted output to w.
+// New returns a Parser that writes formatted output to w using the default theme.
+// The default theme is automatically detected based on terminal background color.
 func New(w io.Writer) *Parser {
-	return &Parser{w: w}
+	return &Parser{
+		w:     w,
+		theme: DefaultTheme,
+	}
+}
+
+// NewWithTheme returns a Parser that writes formatted output to w using the specified theme.
+func NewWithTheme(w io.Writer, theme Theme) *Parser {
+	return &Parser{
+		w:     w,
+		theme: theme,
+	}
 }
 
 // Render formats a complete markdown string and writes to the parser's writer.
@@ -292,7 +305,7 @@ func isListLine(line string) bool {
 func collapseNewlines(data []byte) []byte {
 	result := make([]byte, 0, len(data))
 	newlineCount := 0
-	
+
 	for i := 0; i < len(data); i++ {
 		if data[i] == '\n' {
 			newlineCount++
@@ -304,6 +317,6 @@ func collapseNewlines(data []byte) []byte {
 			result = append(result, data[i])
 		}
 	}
-	
+
 	return result
 }
