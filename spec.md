@@ -503,11 +503,10 @@ The document has no direct decoration. Paragraph source markers do not appear. S
 
 ### 12.2 Headings
 
-Heading content receives a level-specific style.
+Heading content uses the shared heading style.
 
-- Level one is shown without a visible hash prefix and uses the strongest high-contrast heading style.
-- Levels two through six are prefixed by their level count of hash characters plus a space.
-- Levels two through six use the secondary heading style by default.
+- Levels one through six are prefixed by their level count of hash characters plus a space.
+- All heading levels use the same heading style by default.
 
 A heading close resets its style, emits a newline, and schedules a blank separator.
 
@@ -687,8 +686,7 @@ The default theme should provide these semantic distinctions without requiring a
 
 | Element | Default semantic style |
 |---|---|
-| Level-one heading | bold, high-contrast foreground and background |
-| Other headings | bold blue |
+| Headings | bold blue |
 | Bold / italic / strike | corresponding terminal attributes |
 | Inline code | warm foreground on dark background |
 | Code language | dim italic accent |

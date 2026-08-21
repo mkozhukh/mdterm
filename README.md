@@ -104,7 +104,7 @@ being filled — so a theme can style as much or as little as it likes.
 ```go
 custom := mdterm.DarkTheme            // start from a built-in
 custom.Name = "custom"
-custom.Heading1 = mdterm.Style{On: mdterm.StyleBold + mdterm.ColorBrightRed, Off: mdterm.ColorReset}
+custom.Heading = mdterm.Style{On: mdterm.StyleBold + mdterm.ColorBrightRed, Off: mdterm.ColorReset}
 custom.Link = mdterm.Style{On: mdterm.ColorBrightYellow, Off: mdterm.ColorReset}
 
 s := mdterm.New(os.Stdout, mdterm.WithTheme(custom))
@@ -114,7 +114,7 @@ The slots:
 
 | Group | Fields |
 |---|---|
-| Blocks | `Heading1`, `Heading`, `CodeBlock`, `CodeLang`, `Rule`, `Quote`, `ListMark` |
+| Blocks | `Heading`, `CodeBlock`, `CodeLang`, `Rule`, `Quote`, `ListMark` |
 | Inline | `Bold`, `Italic`, `Strike`, `Code`, `Link`, `URL`, `Image`, `Highlight`, `Footnote` |
 | Code tokens | `Keyword`, `String`, `Comment`, `Punct` |
 | Tables | `TableBorder`, `TableHeader` |

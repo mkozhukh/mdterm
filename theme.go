@@ -60,8 +60,7 @@ type Theme struct {
 	Name string
 
 	// Block elements
-	Heading1  Style // level one heading
-	Heading   Style // levels two through six
+	Heading   Style // headings, levels one through six
 	CodeBlock Style
 	CodeLang  Style
 	Rule      Style // thematic break
@@ -125,7 +124,6 @@ var (
 	// DarkTheme is tuned for dark terminal backgrounds.
 	DarkTheme = Theme{
 		Name:        "dark",
-		Heading1:    style(StyleBold + ColorBrightWhite + BgBlue),
 		Heading:     style(StyleBold + ColorBrightBlue),
 		CodeBlock:   style(ColorBrightWhite),
 		CodeLang:    style(ColorBlack + BgBrightBlack),
@@ -159,7 +157,6 @@ var (
 	// LightTheme is tuned for light terminal backgrounds.
 	LightTheme = Theme{
 		Name:        "light",
-		Heading1:    style(StyleBold + ColorBrightWhite + BgBlue),
 		Heading:     style(StyleBold + ColorBlue),
 		CodeBlock:   style(ColorBlack),
 		CodeLang:    style(ColorWhite + BgBrightWhite),
@@ -169,7 +166,7 @@ var (
 		Bold:        style(StyleBold),
 		Italic:      style(StyleItalic),
 		Strike:      style(StyleStrike),
-		Code:        style(ColorRed + BgBrightWhite),
+		Code:        style(ColorRed),
 		Link:        style(StyleBold + StyleUnderline + ColorBlue),
 		URL:         style(ColorBlue),
 		Image:       style(StyleBold + ColorMagenta),

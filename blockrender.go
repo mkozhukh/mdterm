@@ -100,18 +100,11 @@ func (r *renderer) enterHeading(d *blockDetail) error {
 		level = d.Level
 	}
 	st := r.theme.Heading
-	if level == 1 {
-		st = r.theme.Heading1
-	}
 	r.styles.pushBlock(st)
 	if err := r.writeStyle(st.On); err != nil {
 		return err
 	}
-	// Level one carries no visible hash prefix (spec §12.2).
-	if level > 1 {
-		return r.writeString(strings.Repeat("#", level) + " ")
-	}
-	return nil
+	return r.writeString(strings.Repeat("#", level) + " ")
 }
 
 // enterQuote joins the quote bar to the line prefix. The separator before a

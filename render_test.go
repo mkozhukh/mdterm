@@ -17,8 +17,8 @@ func TestBlockSpacing(t *testing.T) {
 	// One blank line separates major blocks, and there is none at the end.
 	wantRender(t, "one\n\ntwo\n", "one\n\ntwo\n")
 	wantRender(t, "one\n", "one\n")
-	wantRender(t, "# Title\n\ntext\n", "Title\n\ntext\n")
-	wantRender(t, "text\n\n# Title\n", "text\n\nTitle\n")
+	wantRender(t, "# Title\n\ntext\n", "# Title\n\ntext\n")
+	wantRender(t, "text\n\n# Title\n", "text\n\n# Title\n")
 	// Extra blank lines in the source collapse to one separator.
 	wantRender(t, "one\n\n\n\n\ntwo\n", "one\n\ntwo\n")
 	// A document of blank lines produces nothing.
@@ -28,8 +28,8 @@ func TestBlockSpacing(t *testing.T) {
 }
 
 func TestHeadingPresentation(t *testing.T) {
-	// Level one drops the hashes; levels two and up keep them (spec §12.2).
-	wantRender(t, "# One\n", "One\n")
+	// Every level keeps its hashes (spec §12.2).
+	wantRender(t, "# One\n", "# One\n")
 	wantRender(t, "## Two\n", "## Two\n")
 	wantRender(t, "###### Six\n", "###### Six\n")
 	// An empty heading has no visible content, so it adds no line.
@@ -56,7 +56,7 @@ func TestCodeBlockPresentation(t *testing.T) {
 
 func TestMixedDocument(t *testing.T) {
 	input := "# Title\n\nProse over\ntwo lines.\n\n---\n\n```js\nlet x = 1;\n```\n\ntail\n"
-	want := "Title\n\nProse over\ntwo lines.\n\n" + strings.Repeat("─", 16) + "\n\njs\nlet x = 1;\n\ntail\n"
+	want := "# Title\n\nProse over\ntwo lines.\n\n" + strings.Repeat("─", 16) + "\n\njs\nlet x = 1;\n\ntail\n"
 	wantRender(t, input, want)
 }
 
@@ -107,10 +107,12 @@ func TestThemesAgreeOnVisibleText(t *testing.T) {
 }
 
 func TestHeadingStyles(t *testing.T) {
-	got := renderThemed(t, "## Sub\n", DarkTheme)
-	want := DarkTheme.Heading.On + "## Sub" + DarkTheme.Heading.Off + "\n"
-	if got != want {
-		t.Errorf("got %q, want %q", got, want)
+	for _, input := range []string{"# Title\n", "## Sub\n"} {
+		got := renderThemed(t, input, DarkTheme)
+		want := DarkTheme.Heading.On + strings.TrimSuffix(input, "\n") + DarkTheme.Heading.Off + "\n"
+		if got != want {
+			t.Errorf("input %q: got %q, want %q", input, got, want)
+		}
 	}
 }
 
